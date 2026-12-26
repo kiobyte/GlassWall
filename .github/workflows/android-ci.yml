@@ -7,6 +7,12 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional release tag to publish to GitHub Releases (e.g. v0.1.0)'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: write
@@ -86,16 +92,35 @@ jobs:
           path: app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: ignore
 
-      - name: Publish GitHub Release on Tag
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.release_tag }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          RELEASE_APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
-          DEBUG_APK=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
-          gh release create "$TAG" \
-            "$RELEASE_APK" \
-            "$DEBUG_APK" \
-            --title "GlassWall $TAG" \
-            --generate-notes
+          TAG="${INPUT_TAG:-${GITHUB_REF_NAME}}"
+          STAGE_DIR="$RUNNER_TEMP/release-assets"
+          mkdir -p "$STAGE_DIR"
+
+          RAW_RELEASE=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          RAW_DEBUG=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
+
+          if [[ "$RAW_RELEASE" == *unsigned* ]]; then
+            RELEASE_OUT="$STAGE_DIR/GlassWall-${TAG}-release-unsigned.apk"
+          else
+            RELEASE_OUT="$STAGE_DIR/GlassWall-${TAG}-release.apk"
+          fi
+          DEBUG_OUT="$STAGE_DIR/GlassWall-${TAG}-debug.apk"
+
+          cp "$RAW_RELEASE" "$RELEASE_OUT"
+          cp "$RAW_DEBUG" "$DEBUG_OUT"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$RELEASE_OUT" "$DEBUG_OUT" --clobber
+          else
+            gh release create "$TAG" \
+              "$RELEASE_OUT" \
+              "$DEBUG_OUT" \
+              --title "GlassWall $TAG" \
+              --generate-notes
+          fi
