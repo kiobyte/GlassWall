@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+        Stealth principle: GlassWall intentionally requests NO network, storage, location,
+        or QUERY_ALL_PACKAGES permissions.
+    -->
+
+    <application
+        android:name=".GlassWallApplication"
+        android:allowBackup="false"
+        android:description="@string/module_description"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.GlassWall">
+
+        <!-- Xposed / LSPosed module metadata -->
+        <meta-data
+            android:name="xposeddescription"
+            android:value="@string/module_description" />
+
+        <!-- Raise min Xposed version to 93 to enable LSPosed New XSharedPreferences -->
+        <meta-data
+            android:name="xposedminversion"
+            android:value="93"
+            tools:replace="android:value" />
+
+        <meta-data
+            android:name="xposedsharedprefs"
+            android:value="true" />
+
+        <meta-data
+            android:name="xposedscope"
+            android:resource="@array/xposed_scope" />
+
+        <!--
+            Main configuration Activity: directly launchable from LSPosed Manager
+            via de.robv.android.xposed.category.MODULE_SETTINGS even when the launcher icon is hidden.
+        -->
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            Hidden by default (android:enabled="false") for stealth.
+            Users can toggle desktop icon visibility anytime inside GlassWall settings.
+        -->
+        <activity-alias
+            android:name=".LauncherAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+    </application>
+</manifest>

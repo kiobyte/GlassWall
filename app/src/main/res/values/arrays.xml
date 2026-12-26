@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Default recommended LSPosed scope: strictly scoped to target apps, NEVER system framework -->
+    <string-array name="xposed_scope">
+        <item>com.anthropic.claude</item>
+    </string-array>
+</resources>
