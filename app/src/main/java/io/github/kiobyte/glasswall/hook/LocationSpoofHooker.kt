@@ -91,12 +91,16 @@ class LocationSpoofHooker(
 
     private fun hookLocationManager() {
         LocationManager::class.resolve().optional().apply {
+            // Use `after` so if the host lacks Location permission, Android naturally throws
+            // SecurityException just like a stock phone (returning a Location without permission
+            // would leak the presence of an Xposed hook).
             firstMethodOrNull {
                 name = "getLastKnownLocation"
                 parameters(String::class)
             }?.hook {
-                intercept {
-                    if (config.mode == LocationSpoofMode.EMPTY) {
+                after {
+                    if (throwable != null) return@after
+                    result = if (config.mode == LocationSpoofMode.EMPTY) {
                         null
                     } else {
                         createSpoofLocation(firstArg().getOrNull<String>())
@@ -207,6 +211,23 @@ class LocationSpoofHooker(
                 emptyParameters()
             }?.hook {
                 intercept(false)
+            }
+
+            // Strip nested real Location objects sometimes embedded in Location.extras by GMS/AOSP
+            firstMethodOrNull {
+                name = "getExtras"
+                emptyParameters()
+            }?.hook {
+                after {
+                    val extras = result<android.os.Bundle?>() ?: return@after
+                    if (extras.containsKey("noGPSLocation") || extras.containsKey("coarseLocation")) {
+                        val cleaned = android.os.Bundle(extras).apply {
+                            remove("noGPSLocation")
+                            remove("coarseLocation")
+                        }
+                        result = cleaned
+                    }
+                }
             }
 
             if (config.mode == LocationSpoofMode.SPOOF) {

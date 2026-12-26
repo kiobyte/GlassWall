@@ -134,6 +134,17 @@ class VpnHideHooker(
 
     @Suppress("DEPRECATION")
     private fun hookLegacyNetworkInfo() {
+        ConnectivityManager::class.resolve().optional().firstMethodOrNull {
+            name = "getNetworkInfo"
+            parameters(Int::class)
+        }?.hook {
+            before {
+                if (firstArg().get<Int>() == ConnectivityManager.TYPE_VPN) {
+                    result = null
+                }
+            }
+        }
+
         NetworkInfo::class.resolve().optional().apply {
             firstMethodOrNull {
                 name = "getType"
@@ -174,14 +185,37 @@ class VpnHideHooker(
             }
 
             firstMethodOrNull {
-                name = "getRoutes"
+                name = "toString"
                 emptyParameters()
             }?.hook {
                 after {
-                    val routes = result<List<RouteInfo>?>() ?: return@after
-                    if (routes.any { SpoofSanitizers.isVpnInterfaceName(it.`interface`) }) {
-                        result = routes.filterNot { SpoofSanitizers.isVpnInterfaceName(it.`interface`) }
+                    val orig = result<String?>() ?: return@after
+                    result = SpoofSanitizers.sanitizeLinkPropertiesString(orig)
+                }
+            }
+        }
+
+        // Rewrite VPN interface names on RouteInfo directly instead of dropping all routes to []
+        RouteInfo::class.resolve().optional().apply {
+            firstMethodOrNull {
+                name = "getInterface"
+                emptyParameters()
+            }?.hook {
+                after {
+                    val iface = result<String?>()
+                    if (SpoofSanitizers.isVpnInterfaceName(iface)) {
+                        result = SpoofSanitizers.FAKE_WIFI_INTERFACE
                     }
+                }
+            }
+
+            firstMethodOrNull {
+                name = "toString"
+                emptyParameters()
+            }?.hook {
+                after {
+                    val orig = result<String?>() ?: return@after
+                    result = SpoofSanitizers.sanitizeLinkPropertiesString(orig)
                 }
             }
         }
@@ -248,16 +282,31 @@ class VpnHideHooker(
                 }
             }
 
-            // Block active network-switch requests (never touches read-only registerNetworkCallback)
+            // Block active transport-pinning/bypass requests cleanly without hanging callers
             method {
                 name = "requestNetwork"
             }.hookAll {
                 before {
-                    val req = firstArg().getOrNull<NetworkRequest>()
-                    if (req != null) {
-                        // Silently swallow network mutation request without crashing caller
-                        result = null
+                    val req = firstArg().getOrNull<NetworkRequest>() ?: return@before
+                    val triesTransportPin = req.networkSpecifier != null ||
+                        req.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                        req.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+                    if (!triesTransportPin) return@before
+
+                    val callback = args.firstOrNull { it is ConnectivityManager.NetworkCallback }
+                        as? ConnectivityManager.NetworkCallback
+                    if (callback != null) {
+                        val handler = args.firstOrNull { it is android.os.Handler } as? android.os.Handler
+                            ?: android.os.Handler(android.os.Looper.getMainLooper())
+                        handler.post {
+                            try {
+                                callback.onUnavailable()
+                            } catch (_: Throwable) {
+                                // Ignore host callback exceptions
+                            }
+                        }
                     }
+                    result = null
                 }
             }
         }

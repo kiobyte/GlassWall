@@ -28,20 +28,41 @@ class WifiSpoofHooker(
     override fun onHook() {
         val fakeSsid = SpoofSanitizers.formatAndroidSsid(config)
         val fakeBssid = SpoofSanitizers.formatAndroidBssid(config)
+        val isSelfProbe = packageName == io.github.kiobyte.glasswall.config.DefaultProfiles.SELF_PACKAGE
 
         WifiInfo::class.resolve().optional().apply {
             firstMethodOrNull {
                 name = "getSSID"
                 emptyParameters()
             }?.hook {
-                intercept(fakeSsid)
+                if (config.mode == WifiSpoofMode.EMPTY || isSelfProbe) {
+                    intercept(fakeSsid)
+                } else {
+                    // Only spoof if Android actually exposed a real SSID; preserve stock redaction
+                    // when the app lacks location permission or Wi-Fi is disconnected.
+                    after {
+                        val orig = result<String?>()
+                        if (!SpoofSanitizers.isRedactedSsid(orig)) {
+                            result = fakeSsid
+                        }
+                    }
+                }
             }
 
             firstMethodOrNull {
                 name = "getBSSID"
                 emptyParameters()
             }?.hook {
-                intercept(fakeBssid)
+                if (config.mode == WifiSpoofMode.EMPTY || isSelfProbe) {
+                    intercept(fakeBssid)
+                } else {
+                    after {
+                        val orig = result<String?>()
+                        if (!SpoofSanitizers.isRedactedBssid(orig)) {
+                            result = fakeBssid
+                        }
+                    }
+                }
             }
 
             firstMethodOrNull {

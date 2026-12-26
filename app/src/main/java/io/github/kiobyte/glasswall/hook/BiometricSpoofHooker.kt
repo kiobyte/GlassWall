@@ -42,10 +42,12 @@ class BiometricSpoofHooker(
                 intercept {
                     val authenticators = firstArg().get<Int>() ?: return@intercept callOriginal()
                     val asksBiometric = (authenticators and BIOMETRIC_BITS) != 0
-                    if (asksBiometric) {
+                    val allowsDeviceCredential =
+                        (authenticators and BiometricManager.Authenticators.DEVICE_CREDENTIAL) != 0
+                    if (asksBiometric && !allowsDeviceCredential) {
                         fakeCode
                     } else {
-                        // Pure DEVICE_CREDENTIAL query: preserve consistency with LockComplexityHooker
+                        // When DEVICE_CREDENTIAL fallback is accepted, stay consistent with lock-screen security
                         callOriginal()
                     }
                 }

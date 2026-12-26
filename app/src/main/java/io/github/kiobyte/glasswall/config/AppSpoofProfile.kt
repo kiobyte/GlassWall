@@ -10,9 +10,13 @@ enum class WifiSpoofMode {
 
 data class WifiConfig(
     val enabled: Boolean = true,
-    val mode: WifiSpoofMode = WifiSpoofMode.SPOOF,
+    /**
+     * EMPTY (`<unknown ssid>` / `02:00:00:00:00:00`) matches stock Android 12-16 behavior when
+     * an app lacks location permission, avoiding fingerprint anomalies.
+     */
+    val mode: WifiSpoofMode = WifiSpoofMode.EMPTY,
     val fakeSsid: String = "TP-LINK_5G",
-    val fakeBssid: String = "02:1A:2B:3C:4D:5E",
+    val fakeBssid: String = "c8:3a:35:7e:4b:92",
     val hideScanResults: Boolean = true
 )
 
@@ -36,7 +40,11 @@ enum class LocationSpoofMode {
 
 data class LocationConfig(
     val enabled: Boolean = true,
-    val mode: LocationSpoofMode = LocationSpoofMode.SPOOF,
+    /**
+     * EMPTY is the safest default: avoids leaking GPS coordinates that conflict with proxy exit IP
+     * geolocation or returning coordinates when the app does not hold location permission.
+     */
+    val mode: LocationSpoofMode = LocationSpoofMode.EMPTY,
     val latitude: Double = 37.7749,
     val longitude: Double = -122.4194,
     val altitude: Double = 16.0,
@@ -124,21 +132,22 @@ data class LocationPreset(
 )
 
 object LocationPresets {
+    /** Curated presets in mainstream supported regions (avoiding restricted regions by default). */
     val ALL: List<LocationPreset> = listOf(
         LocationPreset("san_francisco", "旧金山 (UTC-8/-7)", 37.7749, -122.4194, 16.0, -8.0),
+        LocationPreset("los_angeles", "洛杉矶 (UTC-8/-7)", 34.0522, -118.2437, 89.0, -8.0),
         LocationPreset("new_york", "纽约 (UTC-5/-4)", 40.7128, -74.0060, 10.0, -5.0),
         LocationPreset("london", "伦敦 (UTC+0/+1)", 51.5074, -0.1278, 11.0, 0.0),
         LocationPreset("frankfurt", "法兰克福 (UTC+1/+2)", 50.1109, 8.6821, 112.0, 1.0),
         LocationPreset("singapore", "新加坡 (UTC+8)", 1.3521, 103.8198, 15.0, 8.0),
-        LocationPreset("tokyo", "东京 (UTC+9)", 35.6762, 139.6503, 40.0, 9.0),
-        LocationPreset("shanghai", "上海 (UTC+8)", 31.2304, 121.4737, 4.0, 8.0)
+        LocationPreset("tokyo", "东京 (UTC+9)", 35.6762, 139.6503, 40.0, 9.0)
     )
 
     fun findById(id: String): LocationPreset? = ALL.firstOrNull { it.id == id }
 
     /**
      * Picks the preset whose expected UTC offset is closest to the device's current timezone
-     * so out-of-the-box fake coordinates stay self-consistent with system timezone.
+     * so when a user opts into SPOOF mode, initial coordinates stay consistent with system timezone.
      */
     fun closestToTimeZone(timeZone: TimeZone = TimeZone.getDefault()): LocationPreset {
         val offsetHours = timeZone.getOffset(System.currentTimeMillis()) / 3_600_000.0
@@ -168,13 +177,18 @@ object DefaultProfiles {
         timeZone: TimeZone = TimeZone.getDefault()
     ): AppSpoofProfile {
         val preset = LocationPresets.closestToTimeZone(timeZone)
+        val isSelfProbe = packageName == SELF_PACKAGE
         return AppSpoofProfile(
             packageName = packageName,
             displayName = displayName,
             enabled = true,
+            wifi = WifiConfig(
+                enabled = true,
+                mode = if (isSelfProbe) WifiSpoofMode.SPOOF else WifiSpoofMode.EMPTY
+            ),
             location = LocationConfig(
                 enabled = true,
-                mode = LocationSpoofMode.SPOOF,
+                mode = if (isSelfProbe) LocationSpoofMode.SPOOF else LocationSpoofMode.EMPTY,
                 latitude = preset.latitude,
                 longitude = preset.longitude,
                 altitude = preset.altitude,

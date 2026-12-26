@@ -5,7 +5,6 @@ import com.highcapable.yukihookapi.hook.factory.configure
 import com.highcapable.yukihookapi.hook.factory.encase
 import com.highcapable.yukihookapi.hook.log.YLog
 import com.highcapable.yukihookapi.hook.xposed.YukiHookXposedModule
-import io.github.kiobyte.glasswall.BuildConfig
 import io.github.kiobyte.glasswall.config.DefaultProfiles
 import io.github.kiobyte.glasswall.storage.HostConfigLoader
 
@@ -23,7 +22,7 @@ object HookEntry : YukiHookXposedModule {
     override fun onInit() = configure {
         logging {
             tag = "GlassWall"
-            level = if (BuildConfig.DEBUG) YLog.Level.WARN else YLog.Level.OFF
+            level = YLog.Level.OFF
             recording = false
         }
         debug = false
@@ -43,6 +42,8 @@ object HookEntry : YukiHookXposedModule {
             if (verbose) {
                 YLog.Config.level = YLog.Level.DEBUG
                 YLog.debug("GlassWall active in $packageName (process=$processName)")
+            } else {
+                YLog.Config.level = YLog.Level.OFF
             }
 
             if (profile.wifi.enabled) {

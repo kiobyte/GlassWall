@@ -92,4 +92,27 @@ class NetworkSanitizerTest {
             )
         )
     }
+
+    @Test
+    fun detectsRedactedWifiValuesToAvoidHookExposure() {
+        assertTrue(SpoofSanitizers.isRedactedSsid(null))
+        assertTrue(SpoofSanitizers.isRedactedSsid("<unknown ssid>"))
+        assertTrue(SpoofSanitizers.isRedactedSsid("\"<unknown ssid>\""))
+        assertFalse(SpoofSanitizers.isRedactedSsid("\"MyRealWifi\""))
+
+        assertTrue(SpoofSanitizers.isRedactedBssid(null))
+        assertTrue(SpoofSanitizers.isRedactedBssid("02:00:00:00:00:00"))
+        assertTrue(SpoofSanitizers.isRedactedBssid("00:00:00:00:00:00"))
+        assertFalse(SpoofSanitizers.isRedactedBssid("c8:3a:35:7e:4b:92"))
+    }
+
+    @Test
+    fun sanitizesLinkPropertiesAndRouteStrings() {
+        val raw = "{InterfaceName: tun0 Routes: [0.0.0.0/0 -> 0.0.0.0 tun0 mtu 1500, ::/0 -> :: wg0]}"
+        val cleaned = SpoofSanitizers.sanitizeLinkPropertiesString(raw)
+        assertFalse(cleaned.contains("tun0"))
+        assertFalse(cleaned.contains("wg0"))
+        assertTrue(cleaned.contains("InterfaceName: wlan0"))
+        assertTrue(cleaned.contains("0.0.0.0/0 -> 0.0.0.0 wlan0"))
+    }
 }

@@ -70,10 +70,30 @@ object SpoofSanitizers {
             .replace(WIFI_TO_STRING_MAC_REGEX, "MAC: $DEFAULT_REDACTED_MAC")
     }
 
+    fun isRedactedSsid(ssid: String?): Boolean {
+        if (ssid.isNullOrBlank()) return true
+        val cleaned = ssid.trim().removeSurrounding("\"")
+        return cleaned.isEmpty() || cleaned.equals(UNKNOWN_SSID, ignoreCase = true)
+    }
+
+    fun isRedactedBssid(bssid: String?): Boolean {
+        if (bssid.isNullOrBlank()) return true
+        val lower = bssid.trim().lowercase()
+        return lower == DEFAULT_REDACTED_MAC || lower == "00:00:00:00:00:00"
+    }
+
     fun isVpnInterfaceName(name: String?): Boolean {
         if (name.isNullOrBlank()) return false
         return VPN_INTERFACE_REGEX.matches(name.trim())
     }
+
+    private val VPN_TOKEN_IN_STRING_REGEX = Regex(
+        pattern = """\b(tun|ppp|pptp|wg|ipsec|utun|tailscale|tap|clash|meta)\d*\b""",
+        option = RegexOption.IGNORE_CASE
+    )
+
+    fun sanitizeLinkPropertiesString(original: String): String =
+        VPN_TOKEN_IN_STRING_REGEX.replace(original, FAKE_WIFI_INTERFACE)
 
     /**
      * Cleans `NetworkCapabilities.toString()` output by stripping VPN transport markers

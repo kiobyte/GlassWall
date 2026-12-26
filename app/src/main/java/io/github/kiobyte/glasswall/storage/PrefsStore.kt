@@ -9,6 +9,12 @@ import io.github.kiobyte.glasswall.config.ProfileCodec
 
 object PrefsKeys {
     const val PREFS_NAME = "glasswall_profiles"
+    /**
+     * Distinct filename for module-private fallback storage so opening it with MODE_PRIVATE
+     * NEVER collides in ContextImpl's SharedPreferences cache or strips MODE_WORLD_READABLE
+     * from `glasswall_profiles.xml` (Vector/LSPosed New XSharedPreferences safe-zone).
+     */
+    const val LOCAL_BACKUP_PREFS_NAME = "glasswall_profiles_local"
     const val GLOBAL_MODULE_ENABLED = "global_module_enabled"
     const val GLOBAL_VERBOSE_LOG = "global_verbose_log"
     const val CONFIGURED_PACKAGES = "configured_packages"
@@ -68,9 +74,9 @@ object HostConfigLoader {
 /**
  * Read-write repository used only inside the GlassWall module process.
  *
- * Mirrors writes to both LSPosed shared preferences (New XSharedPreferences) and
- * private native preferences so configurations made before activating the module in LSPosed
- * are preserved and automatically synced once XSharedPreferences becomes available.
+ * Mirrors writes to both LSPosed shared preferences (`glasswall_profiles`, MODE_WORLD_READABLE)
+ * and a distinct private backup file (`glasswall_profiles_local`, MODE_PRIVATE) so configurations
+ * made before activating the module are preserved without ever degrading shared file permissions.
  */
 class ModulePrefsRepository(private val context: Context) {
 
@@ -78,7 +84,7 @@ class ModulePrefsRepository(private val context: Context) {
         get() = context.preferences(PrefsKeys.PREFS_NAME)
 
     private val backup: YukiHookPreferences
-        get() = context.preferences(PrefsKeys.PREFS_NAME).native()
+        get() = context.preferences(PrefsKeys.LOCAL_BACKUP_PREFS_NAME).native()
 
     val isSharedStorageAvailable: Boolean
         get() = shared.isAvailable && shared.isWritable

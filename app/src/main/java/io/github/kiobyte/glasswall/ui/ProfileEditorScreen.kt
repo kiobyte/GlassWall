@@ -158,18 +158,18 @@ fun ProfileEditorScreen(
                 ) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
+                            selected = profile.wifi.mode == WifiSpoofMode.EMPTY,
+                            onClick = {
+                                profile = profile.copy(wifi = profile.wifi.copy(mode = WifiSpoofMode.EMPTY))
+                            },
+                            label = { Text("返回空值（推荐，与原厂一致）") }
+                        )
+                        FilterChip(
                             selected = profile.wifi.mode == WifiSpoofMode.SPOOF,
                             onClick = {
                                 profile = profile.copy(wifi = profile.wifi.copy(mode = WifiSpoofMode.SPOOF))
                             },
                             label = { Text("自定义假名称") }
-                        )
-                        FilterChip(
-                            selected = profile.wifi.mode == WifiSpoofMode.EMPTY,
-                            onClick = {
-                                profile = profile.copy(wifi = profile.wifi.copy(mode = WifiSpoofMode.EMPTY))
-                            },
-                            label = { Text("返回空值 (<unknown ssid>)") }
                         )
                     }
 
@@ -237,7 +237,7 @@ fun ProfileEditorScreen(
                         }
                     )
                     SubToggleRow(
-                        title = "清洗 LinkProperties 网卡名与路由",
+                        title = "清洗 LinkProperties & RouteInfo 网卡名",
                         checked = profile.vpn.hideLinkProperties,
                         onCheckedChange = {
                             profile = profile.copy(vpn = profile.vpn.copy(hideLinkProperties = it))
@@ -264,24 +264,24 @@ fun ProfileEditorScreen(
             item {
                 ModuleSectionCard(
                     title = "3. 定位伪造（R8 混淆免疫）",
-                    subtitle = "覆盖 LocationManager、Location 对象载体（穿透 GMS 混淆）与 GNSS 回调",
+                    subtitle = "日常强烈推荐「返回空位置」+ 系统拒绝定位，防止假坐标与代理出口 IP 地区冲突",
                     enabled = profile.location.enabled,
                     onToggle = { profile = profile.copy(location = profile.location.copy(enabled = it)) }
                 ) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
-                            selected = profile.location.mode == LocationSpoofMode.SPOOF,
-                            onClick = {
-                                profile = profile.copy(location = profile.location.copy(mode = LocationSpoofMode.SPOOF))
-                            },
-                            label = { Text("喂假经纬度") }
-                        )
-                        FilterChip(
                             selected = profile.location.mode == LocationSpoofMode.EMPTY,
                             onClick = {
                                 profile = profile.copy(location = profile.location.copy(mode = LocationSpoofMode.EMPTY))
                             },
-                            label = { Text("返回空位置") }
+                            label = { Text("返回空位置（推荐防风控）") }
+                        )
+                        FilterChip(
+                            selected = profile.location.mode == LocationSpoofMode.SPOOF,
+                            onClick = {
+                                profile = profile.copy(location = profile.location.copy(mode = LocationSpoofMode.SPOOF))
+                            },
+                            label = { Text("喂假经纬度（须与代理 IP 同区）") }
                         )
                     }
 
