@@ -55,6 +55,7 @@ import io.github.kiobyte.glasswall.config.LockComplexityLevel
 import io.github.kiobyte.glasswall.config.ProfileCodec
 import io.github.kiobyte.glasswall.config.ReferrerSpoofMode
 import io.github.kiobyte.glasswall.config.SpoofSanitizers
+import io.github.kiobyte.glasswall.config.TimezonePresets
 import io.github.kiobyte.glasswall.config.WifiSpoofMode
 import java.util.TimeZone
 
@@ -72,11 +73,16 @@ fun ProfileEditorScreen(
     var lonText by remember(initialProfile.packageName) { mutableStateOf(initialProfile.location.longitude.toString()) }
     var altText by remember(initialProfile.packageName) { mutableStateOf(initialProfile.location.altitude.toString()) }
 
-    val deviceOffsetHours = remember {
-        TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 3_600_000.0
+    val effectiveOffsetHours = remember(profile.timezone.enabled, profile.timezone.timeZoneId) {
+        val tz = if (profile.timezone.enabled && SpoofSanitizers.isValidIanaTimeZone(profile.timezone.timeZoneId)) {
+            TimeZone.getTimeZone(profile.timezone.timeZoneId)
+        } else {
+            TimeZone.getDefault()
+        }
+        tz.getOffset(System.currentTimeMillis()) / 3_600_000.0
     }
-    val consistencyReport = remember(profile.location.longitude, deviceOffsetHours) {
-        SpoofSanitizers.checkTimezoneConsistency(profile.location.longitude, deviceOffsetHours)
+    val consistencyReport = remember(profile.location.longitude, effectiveOffsetHours) {
+        SpoofSanitizers.checkTimezoneConsistency(profile.location.longitude, effectiveOffsetHours)
     }
 
     Scaffold(
@@ -547,6 +553,84 @@ fun ProfileEditorScreen(
                             )
                         }
                     }
+                }
+            }
+
+            // 8. Developer Options / USB Debugging Hiding
+            item {
+                ModuleSectionCard(
+                    title = "8. 开发者选项与 USB 调试隐身",
+                    subtitle = "向目标 App 隐藏 adb_enabled、无线调试、开发者模式、mock_location 及调试器状态",
+                    enabled = profile.devOptions.enabled,
+                    onToggle = {
+                        profile = profile.copy(devOptions = profile.devOptions.copy(enabled = it))
+                    }
+                ) {
+                    SubToggleRow(
+                        title = "隐藏 USB 调试 / 无线调试 / 开发者选项 / mock_location",
+                        checked = profile.devOptions.hideAdbAndDevSettings,
+                        onCheckedChange = {
+                            profile = profile.copy(
+                                devOptions = profile.devOptions.copy(hideAdbAndDevSettings = it)
+                            )
+                        }
+                    )
+                    SubToggleRow(
+                        title = "隐藏 Debug.isDebuggerConnected / waitingForDebugger",
+                        checked = profile.devOptions.hideDebuggerFlags,
+                        onCheckedChange = {
+                            profile = profile.copy(
+                                devOptions = profile.devOptions.copy(hideDebuggerFlags = it)
+                            )
+                        }
+                    )
+                }
+            }
+
+            // 9. Per-App IANA Timezone Alignment
+            item {
+                ModuleSectionCard(
+                    title = "9. 分应用独立时区对齐（不改系统时钟）",
+                    subtitle = "可选开启：仅将此 App 读到的时区对齐到代理出口国家/城市，不影响手机闹钟与 UTC 校验",
+                    enabled = profile.timezone.enabled,
+                    onToggle = {
+                        profile = profile.copy(timezone = profile.timezone.copy(enabled = it))
+                    }
+                ) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        TimezonePresets.ALL.forEach { preset ->
+                            FilterChip(
+                                selected = profile.timezone.timeZoneId == preset.id,
+                                onClick = {
+                                    profile = profile.copy(
+                                        timezone = profile.timezone.copy(timeZoneId = preset.id)
+                                    )
+                                },
+                                label = { Text(preset.labelZh) }
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    val validTz = SpoofSanitizers.isValidIanaTimeZone(profile.timezone.timeZoneId)
+                    OutlinedTextField(
+                        value = profile.timezone.timeZoneId,
+                        onValueChange = {
+                            profile = profile.copy(timezone = profile.timezone.copy(timeZoneId = it))
+                        },
+                        label = { Text("IANA 时区 ID（如 America/Los_Angeles）") },
+                        singleLine = true,
+                        isError = !validTz,
+                        supportingText = {
+                            Text(
+                                if (validTz) "请务必选择与当前代理出口 IP 所在国家一致的时区"
+                                else "无效的 IANA 时区 ID，保存时将回退为默认值"
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
 

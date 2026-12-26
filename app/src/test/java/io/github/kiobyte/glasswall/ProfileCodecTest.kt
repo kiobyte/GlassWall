@@ -4,6 +4,7 @@ import io.github.kiobyte.glasswall.config.AppSpoofProfile
 import io.github.kiobyte.glasswall.config.BiometricConfig
 import io.github.kiobyte.glasswall.config.BiometricSpoofMode
 import io.github.kiobyte.glasswall.config.DefaultProfiles
+import io.github.kiobyte.glasswall.config.DevOptionsConfig
 import io.github.kiobyte.glasswall.config.LocationConfig
 import io.github.kiobyte.glasswall.config.LocationSpoofMode
 import io.github.kiobyte.glasswall.config.LockComplexityConfig
@@ -12,6 +13,7 @@ import io.github.kiobyte.glasswall.config.ProfileCodec
 import io.github.kiobyte.glasswall.config.ReferrerConfig
 import io.github.kiobyte.glasswall.config.ReferrerSpoofMode
 import io.github.kiobyte.glasswall.config.ScreenCaptureConfig
+import io.github.kiobyte.glasswall.config.TimezoneConfig
 import io.github.kiobyte.glasswall.config.VpnConfig
 import io.github.kiobyte.glasswall.config.WifiConfig
 import io.github.kiobyte.glasswall.config.WifiSpoofMode
@@ -23,7 +25,7 @@ import org.junit.Test
 class ProfileCodecTest {
 
     @Test
-    fun roundTripPreservesAllSevenModules() {
+    fun roundTripPreservesAllNineModules() {
         val original = AppSpoofProfile(
             packageName = DefaultProfiles.CLAUDE_PACKAGE,
             displayName = "Claude AI",
@@ -32,7 +34,7 @@ class ProfileCodecTest {
                 enabled = true,
                 mode = WifiSpoofMode.SPOOF,
                 fakeSsid = "Office_5G",
-                fakeBssid = "02:AA:BB:CC:DD:EE",
+                fakeBssid = "c8:3a:35:7e:4b:92",
                 hideScanResults = true
             ),
             vpn = VpnConfig(
@@ -71,6 +73,15 @@ class ProfileCodecTest {
             biometric = BiometricConfig(
                 enabled = true,
                 mode = BiometricSpoofMode.NO_HARDWARE
+            ),
+            devOptions = DevOptionsConfig(
+                enabled = true,
+                hideAdbAndDevSettings = true,
+                hideDebuggerFlags = false
+            ),
+            timezone = TimezoneConfig(
+                enabled = true,
+                timeZoneId = "Asia/Tokyo"
             )
         )
 
@@ -80,12 +91,22 @@ class ProfileCodecTest {
     }
 
     @Test
+    fun invalidTimezoneFallsBackToSafeDefault() {
+        val raw = """{"timezone":{"enabled":true,"timeZoneId":"Mars/Olympus_Mons"}}"""
+        val decoded = ProfileCodec.decode("com.example.app", raw)
+        assertTrue(decoded.timezone.enabled)
+        assertEquals("America/Los_Angeles", decoded.timezone.timeZoneId)
+    }
+
+    @Test
     fun corruptedJsonFallsBackSafelyToDefaults() {
         val decoded = ProfileCodec.decode(DefaultProfiles.CLAUDE_PACKAGE, "{broken-json")
         assertEquals(DefaultProfiles.CLAUDE_PACKAGE, decoded.packageName)
         assertTrue(decoded.enabled)
         assertEquals(LockComplexityLevel.HIGH, decoded.lockComplexity.level)
         assertEquals(BiometricSpoofMode.NONE_ENROLLED, decoded.biometric.mode)
+        assertTrue(decoded.devOptions.enabled)
+        assertFalse(decoded.timezone.enabled)
     }
 
     @Test

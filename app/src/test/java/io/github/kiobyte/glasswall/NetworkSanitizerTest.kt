@@ -115,4 +115,13 @@ class NetworkSanitizerTest {
         assertTrue(cleaned.contains("InterfaceName: wlan0"))
         assertTrue(cleaned.contains("0.0.0.0/0 -> 0.0.0.0 wlan0"))
     }
+
+    @Test
+    fun validatesIanaTimeZoneIds() {
+        assertTrue(SpoofSanitizers.isValidIanaTimeZone("America/Los_Angeles"))
+        assertTrue(SpoofSanitizers.isValidIanaTimeZone("Asia/Tokyo"))
+        assertTrue(SpoofSanitizers.isValidIanaTimeZone("Asia/Singapore"))
+        assertFalse(SpoofSanitizers.isValidIanaTimeZone(""))
+        assertFalse(SpoofSanitizers.isValidIanaTimeZone("Invalid/Zone"))
+    }
 }

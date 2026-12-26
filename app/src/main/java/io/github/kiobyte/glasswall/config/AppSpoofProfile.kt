@@ -109,6 +109,41 @@ data class BiometricConfig(
     val mode: BiometricSpoofMode = BiometricSpoofMode.NONE_ENROLLED
 )
 
+/**
+ * Module 8: Hides USB debugging, wireless ADB, developer options, mock-location setting,
+ * and active debugger flags from the target app.
+ */
+data class DevOptionsConfig(
+    val enabled: Boolean = true,
+    val hideAdbAndDevSettings: Boolean = true,
+    val hideDebuggerFlags: Boolean = true
+)
+
+/**
+ * Module 9: Per-app IANA timezone alignment without altering the device's real system clock
+ * or UTC epoch time. Disabled by default so users explicitly align it to their proxy exit region.
+ */
+data class TimezoneConfig(
+    val enabled: Boolean = false,
+    val timeZoneId: String = "America/Los_Angeles"
+)
+
+data class TimezonePreset(
+    val id: String,
+    val labelZh: String
+)
+
+object TimezonePresets {
+    val ALL: List<TimezonePreset> = listOf(
+        TimezonePreset("America/Los_Angeles", "美西 · 洛杉矶/旧金山"),
+        TimezonePreset("America/New_York", "美东 · 纽约"),
+        TimezonePreset("Asia/Tokyo", "日本 · 东京"),
+        TimezonePreset("Asia/Singapore", "新加坡"),
+        TimezonePreset("Europe/London", "英国 · 伦敦"),
+        TimezonePreset("Europe/Berlin", "德国 · 法兰克福/柏林")
+    )
+}
+
 data class AppSpoofProfile(
     val packageName: String,
     val displayName: String = "",
@@ -119,7 +154,9 @@ data class AppSpoofProfile(
     val referrer: ReferrerConfig = ReferrerConfig(),
     val screenCapture: ScreenCaptureConfig = ScreenCaptureConfig(),
     val lockComplexity: LockComplexityConfig = LockComplexityConfig(),
-    val biometric: BiometricConfig = BiometricConfig()
+    val biometric: BiometricConfig = BiometricConfig(),
+    val devOptions: DevOptionsConfig = DevOptionsConfig(),
+    val timezone: TimezoneConfig = TimezoneConfig()
 )
 
 data class LocationPreset(
@@ -195,6 +232,11 @@ object DefaultProfiles {
                 accuracyMeters = 18.0f,
                 jitterEnabled = true,
                 presetId = preset.id
+            ),
+            devOptions = DevOptionsConfig(enabled = true),
+            timezone = TimezoneConfig(
+                enabled = isSelfProbe,
+                timeZoneId = "America/Los_Angeles"
             )
         )
     }

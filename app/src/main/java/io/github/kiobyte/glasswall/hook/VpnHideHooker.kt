@@ -369,5 +369,15 @@ class VpnHideHooker(
                 }
             }
         }
+
+        android.provider.Settings.Global::class.resolve().optional().method {
+            name = "getString"
+        }.hookAll {
+            before {
+                if (arg(1).getOrNull<String>() in SpoofSanitizers.HTTP_PROXY_SETTING_KEYS) {
+                    result = null
+                }
+            }
+        }
     }
 }

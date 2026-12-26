@@ -176,4 +176,30 @@ object SpoofSanitizers {
         ReferrerSpoofMode.EMPTY -> ""
         ReferrerSpoofMode.CUSTOM -> config.customReferrer.trim()
     }
+
+    /** Android Settings.Global / Settings.Secure keys that reveal USB debugging or developer mode. */
+    val DEV_OPTION_SETTING_KEYS: Set<String> = setOf(
+        "adb_enabled",
+        "adb_wifi_enabled",
+        "development_settings_enabled",
+        "mock_location",
+        "stay_on_while_plugged_in",
+        "wait_for_debugger"
+    )
+
+    val HTTP_PROXY_SETTING_KEYS: Set<String> = setOf(
+        "http_proxy",
+        "global_http_proxy_host",
+        "global_http_proxy_port",
+        "global_http_proxy_exclusion_list"
+    )
+
+    private val VALID_TIMEZONE_IDS: Set<String> by lazy {
+        java.util.TimeZone.getAvailableIDs().toHashSet()
+    }
+
+    fun isValidIanaTimeZone(id: String?): Boolean {
+        if (id.isNullOrBlank()) return false
+        return id.trim() in VALID_TIMEZONE_IDS
+    }
 }

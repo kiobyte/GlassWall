@@ -94,6 +94,23 @@ object ProfileCodec {
             }
         )
 
+        root.put(
+            "devOptions",
+            JSONObject().apply {
+                put("enabled", profile.devOptions.enabled)
+                put("hideAdbAndDevSettings", profile.devOptions.hideAdbAndDevSettings)
+                put("hideDebuggerFlags", profile.devOptions.hideDebuggerFlags)
+            }
+        )
+
+        root.put(
+            "timezone",
+            JSONObject().apply {
+                put("enabled", profile.timezone.enabled)
+                put("timeZoneId", profile.timezone.timeZoneId)
+            }
+        )
+
         return root.toString()
     }
 
@@ -184,6 +201,30 @@ object ProfileCodec {
                 )
             } else defaults.biometric
 
+            val devObj = root.optJSONObject("devOptions")
+            val devOptions = if (devObj != null) {
+                DevOptionsConfig(
+                    enabled = devObj.optBoolean("enabled", defaults.devOptions.enabled),
+                    hideAdbAndDevSettings = devObj.optBoolean(
+                        "hideAdbAndDevSettings",
+                        defaults.devOptions.hideAdbAndDevSettings
+                    ),
+                    hideDebuggerFlags = devObj.optBoolean(
+                        "hideDebuggerFlags",
+                        defaults.devOptions.hideDebuggerFlags
+                    )
+                )
+            } else defaults.devOptions
+
+            val tzObj = root.optJSONObject("timezone")
+            val timezone = if (tzObj != null) {
+                val rawTz = tzObj.optString("timeZoneId", defaults.timezone.timeZoneId)
+                TimezoneConfig(
+                    enabled = tzObj.optBoolean("enabled", defaults.timezone.enabled),
+                    timeZoneId = if (SpoofSanitizers.isValidIanaTimeZone(rawTz)) rawTz else defaults.timezone.timeZoneId
+                )
+            } else defaults.timezone
+
             AppSpoofProfile(
                 packageName = packageName,
                 displayName = root.optString("displayName", defaults.displayName)
@@ -195,7 +236,9 @@ object ProfileCodec {
                 referrer = referrer,
                 screenCapture = screenCapture,
                 lockComplexity = lockComplexity,
-                biometric = biometric
+                biometric = biometric,
+                devOptions = devOptions,
+                timezone = timezone
             )
         }.getOrElse {
             DefaultProfiles.defaultFor(packageName)

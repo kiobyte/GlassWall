@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">GlassWall</string>
-    <string name="module_description">精细化安卓隐私隔离与假数据伪装模块（WLAN / VPN / 定位 / 归因 / 截屏 / 锁屏 / 生物特征）</string>
+    <string name="module_description">精细化安卓隐私隔离与假数据伪装模块（WLAN / VPN / 定位 / 归因 / 截屏 / 锁屏 / 生物特征 / ADB 隐身 / 分应用时区对齐）</string>
 </resources>

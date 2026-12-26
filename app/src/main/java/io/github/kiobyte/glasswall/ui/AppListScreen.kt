@@ -262,7 +262,7 @@ private fun GlobalControlsCard(
             ) {
                 Icon(Icons.Default.BugReport, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("打开 7 项接口离线自检探针")
+                Text("打开订阅前环境体检与 9 项探针")
             }
         }
     }
@@ -306,7 +306,9 @@ private fun AppProfileCard(
         profile.referrer.enabled,
         profile.screenCapture.enabled,
         profile.lockComplexity.enabled,
-        profile.biometric.enabled
+        profile.biometric.enabled,
+        profile.devOptions.enabled,
+        profile.timezone.enabled
     ).count { it }
 
     ElevatedCard(
@@ -343,7 +345,7 @@ private fun AppProfileCard(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = if (profile.enabled) {
-                        "已启用 · $activeCount/7 项伪装生效"
+                        "已启用 · $activeCount/9 项防护生效"
                     } else {
                         "已暂停隔离"
                     },

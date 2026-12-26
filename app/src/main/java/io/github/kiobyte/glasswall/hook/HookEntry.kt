@@ -74,6 +74,14 @@ object HookEntry : YukiHookXposedModule {
                 runCatching { loadHooker(BiometricSpoofHooker(profile.biometric, verbose)) }
                     .onFailure { if (verbose) YLog.error("BiometricSpoofHooker init failed", e = it) }
             }
+            if (profile.devOptions.enabled) {
+                runCatching { loadHooker(DevOptionsHideHooker(profile.devOptions, verbose)) }
+                    .onFailure { if (verbose) YLog.error("DevOptionsHideHooker init failed", e = it) }
+            }
+            if (profile.timezone.enabled) {
+                runCatching { loadHooker(TimezoneSpoofHooker(profile.timezone, verbose)) }
+                    .onFailure { if (verbose) YLog.error("TimezoneSpoofHooker init failed", e = it) }
+            }
         }
     }
 }
